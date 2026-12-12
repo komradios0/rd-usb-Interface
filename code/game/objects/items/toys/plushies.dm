@@ -140,12 +140,6 @@
 		return
 	stored_item.hear_talk(speaker, message_pieces, verb)
 
-/obj/item/toy/plushie/hear_talk(mob/speaker, list/message_pieces)
-	. = ..()
-	if(!stored_item)
-		return
-	stored_item.hear_talk(speaker, message_pieces)
-
 /obj/random/plushie
 	name = "Random Plushie"
 	desc = "This is a random plushie"
