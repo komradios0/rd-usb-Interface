@@ -433,7 +433,20 @@
 		return FALSE
 	balloon_alert(user, "страницы вырезаны")
 	carved = TRUE
+	become_hearing_sensitive(ROUNDSTART_TRAIT)
 	return TRUE
+
+/obj/item/book/Destroy()
+	if(carved)
+		lose_hearing_sensitivity(ROUNDSTART_TRAIT)
+	QDEL_NULL(store)
+	return ..()
+
+/obj/item/book/hear_talk(mob/speaker, list/message_pieces)
+	. = ..()
+	if(!carved || !store)
+		return
+	store.hear_talk(speaker, message_pieces)
 
 /*
  * Barcode Scanner
