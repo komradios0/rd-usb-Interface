@@ -442,11 +442,12 @@
 	QDEL_NULL(store)
 	return ..()
 
-/obj/item/book/hear_talk(mob/speaker, list/message_pieces)
+/obj/item/book/hear_talk(mob/speaker, list/message_pieces, verb)
 	. = ..()
-	if(!carved || !store)
+	if(!carved || QDELETED(store) || store.loc != src)
+		store = null
 		return
-	store.hear_talk(speaker, message_pieces)
+	store.hear_talk(speaker, message_pieces, verb)
 
 /*
  * Barcode Scanner
