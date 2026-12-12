@@ -49,6 +49,8 @@
 		target.reagents.add_reagent(/datum/reagent/hugs, 10)
 
 /obj/item/toy/plushie/attack_self(mob/user as mob)
+	if(stored_item && (QDELETED(stored_item) || stored_item.loc != src))
+		stored_item = null
 	if(cut_open && stored_item)
 		to_chat(user, span_notice("Вы вытряхиваете [stored_item.declent_ru(ACCUSATIVE)] из [declent_ru(GENITIVE)]."))
 		stored_item.forceMove(get_turf(loc))
@@ -57,6 +59,18 @@
 
 	if(!COOLDOWN_FINISHED(src, cooldown))
 		return FALSE
+
+	if(perform_special_interaction(user))
+		COOLDOWN_START(src, cooldown, 3 SECONDS)
+		return TRUE
+
+	display_cuddle_verb(user)
+	play_poof_sound()
+
+	cuddle_counter(user)
+
+	COOLDOWN_START(src, cooldown, 2 SECONDS)
+	return TRUE
 
 /obj/item/toy/plushie/Destroy()
 	lose_hearing_sensitivity(ROUNDSTART_TRAIT)
@@ -69,7 +83,7 @@
 		. += span_warning("Шов на [declent_ru(PREPOSITIONAL)] распорот.")
 
 /obj/item/toy/plushie/attackby(obj/item/attacking_item, mob/user, params)
-	if(attacking_item.sharp)
+	if(attacking_item.sharp && !cut_open)
 		add_fingerprint(user)
 		if(cut_open)
 			balloon_alert(user, "уже распорото!")
@@ -102,19 +116,29 @@
 
 	if(cut_open)
 		add_fingerprint(user)
-		if(stored_item)
+		if(stored_item && !QDELETED(stored_item) && stored_item.loc == src)
 			balloon_alert(user, "внутри уже занято!")
 			return ATTACK_CHAIN_PROCEED
+		stored_item = null
 		if(attacking_item.w_class >= WEIGHT_CLASS_NORMAL)
 			balloon_alert(user, "слишком большое!")
 			return ATTACK_CHAIN_PROCEED
 		if(!user.drop_transfer_item_to_loc(attacking_item, src))
 			return ..()
+		if(QDELETED(attacking_item) || attacking_item.loc != src)
+			return ATTACK_CHAIN_BLOCKED_ALL
 		stored_item = attacking_item
 		to_chat(user, span_notice("Вы прячете [attacking_item.declent_ru(ACCUSATIVE)] внутрь [declent_ru(GENITIVE)]."))
 		return ATTACK_CHAIN_BLOCKED_ALL
 
 	return ..()
+
+/obj/item/toy/plushie/hear_talk(mob/speaker, list/message_pieces, verb)
+	. = ..()
+	if(QDELETED(stored_item) || stored_item.loc != src)
+		stored_item = null
+		return
+	stored_item.hear_talk(speaker, message_pieces, verb)
 
 /obj/item/toy/plushie/hear_talk(mob/speaker, list/message_pieces)
 	. = ..()
@@ -1247,6 +1271,8 @@
 	return TRUE
 
 /obj/item/toy/plushie/pig/attack_self(mob/user)
+	if(cut_open && stored_item)
+		return ..()
 	oink(user, "сжал[GEND_A_O_I(user)]")
 
 /obj/item/toy/plushie/pig/attack_hand(mob/user)
